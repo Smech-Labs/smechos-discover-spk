@@ -43,12 +43,12 @@ QString SpkResource::availableVersion() const
     if (!m_upgradeTo.isEmpty()) {
         return m_upgradeTo;
     }
-    return m_available.isValid() ? m_available.evr : m_installed.evr;
+    return m_available.isValid() ? m_available.rpmevr : m_installed.rpmevr;
 }
 
 QString SpkResource::installedVersion() const
 {
-    return m_installed.evr;
+    return m_installed.rpmevr;
 }
 
 bool SpkResource::hasCategory(const QString &category) const
@@ -192,9 +192,9 @@ void SpkResource::setPackages(const SpkPackage &installed, const SpkPackage &ava
     m_upgradeTo.clear();
 }
 
-void SpkResource::setUpgradeTo(const QString &evr)
+void SpkResource::setUpgradeTo(const QString &rpmevr)
 {
-    m_upgradeTo = evr;
+    m_upgradeTo = rpmevr;
 }
 
 void SpkResource::setAppStreamData(const AppStream::Component &component)

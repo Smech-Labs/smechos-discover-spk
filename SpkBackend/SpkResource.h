@@ -15,7 +15,7 @@
 struct SpkPackage {
     QString name;
     QString arch;
-    QString evr;
+    QString rpmevr;
     QString repo;
     QString summary;
     QString description;
@@ -74,7 +74,7 @@ public:
     /// Update what is known about the package after a refresh.
     void setPackages(const SpkPackage &installed, const SpkPackage &available);
     void setAppStreamData(const AppStream::Component &component);
-    void setUpgradeTo(const QString &evr);
+    void setUpgradeTo(const QString &rpmevr);
 
 private:
     bool hasAppStreamData() const;

@@ -122,7 +122,7 @@ void SpkUpdater::readUpgrades()
         if (!res) {
             continue;
         }
-        res->setUpgradeTo(o.value(QLatin1String("evr")).toString());
+        res->setUpgradeTo(o.value(QLatin1String("rpmevr")).toString());
         res->setState(AbstractResource::Upgradeable);
         m_all.insert(res);
     }

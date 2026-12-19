@@ -38,7 +38,7 @@ SpkPackage packageFrom(const QJsonObject &o)
     SpkPackage p;
     p.name = o.value(QLatin1String("name")).toString();
     p.arch = o.value(QLatin1String("arch")).toString();
-    p.evr = o.value(QLatin1String("evr")).toString();
+    p.rpmevr = o.value(QLatin1String("rpmevr")).toString();
     p.repo = o.value(QLatin1String("repo")).toString();
     p.summary = o.value(QLatin1String("summary")).toString();
     p.description = o.value(QLatin1String("description")).toString();
