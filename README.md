@@ -1,0 +1,44 @@
+# smechos-discover-spk
+
+A [Plasma Discover](https://invent.kde.org/plasma/discover) backend for **spk**, the package manager of SmechOS.
+
+Discover finds applications through AppStream and installs them through a backend. SmechOS has no DNF and no
+PackageKit, so Discover talks to spk instead: this backend runs `spk --json` for everything it reads and a small
+privileged helper (KAuth, so polkit asks for the administrator password) for everything that changes the system.
+
+Status: **work in progress** (target: spk 2.7.1). The acceptance test is: on a SmechOS Rolling system, Discover
+recognizes spk, chooses it as a backend and installs Firefox.
+
+## How it works
+
+| Piece | What it does |
+| ----- | ------------ |
+| `SpkBackend` | Loads packages with `spk --json -C list all` (from the metadata cache, no network, no root) and the AppStream catalog, and answers Discover's searches. |
+| `SpkResource` | One package: AppStream name, icon, summary and screenshots when the catalog has them, otherwise spk's data. |
+| `SpkTransaction` | Install and remove, through the KAuth helper; progress comes from spk's JSON events. |
+| `SpkUpdater` | Upgrades, from `spk --json -C list updates`; refreshing metadata runs as root. |
+| `spk_kauth_helper` | Runs `/usr/bin/spk --json -y install|remove|update|upgrade` as root. Package names from the caller must be plain names (never an option), and the program path is fixed. |
+
+AppStream data (the catalog Discover needs to show Firefox as an application) comes from the repository, not from
+this backend.
+
+## Building
+
+The backend is not a standalone library: Discover's plugin API is private. It is built inside Discover's source tree:
+
+```
+cp -r SpkBackend discover-6.8.4/libdiscover/backends/
+# add to libdiscover/backends/CMakeLists.txt:
+#   option(BUILD_SpkBackend "Build the SmechOS spk backend" ON)
+#   if (BUILD_SpkBackend AND AppStreamQt_FOUND)
+#       add_subdirectory(SpkBackend)
+#   endif()
+```
+
+`smechos-rpm-recipes` carries this as a patch on the `plasma-discover` recipe.
+
+## License and credits
+
+The backend is derived from Discover's `AlpineApkBackend` by Alexey Minnekhanov (2020) and keeps its license:
+`GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL`, see `LICENSES/`. Discover is KDE's.
+Contributions need a sign-off, see `DCO.md`.

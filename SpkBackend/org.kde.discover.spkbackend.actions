@@ -1,0 +1,5 @@
+[org.kde.discover.spkbackend.pkgmgmt]
+Name=Package management
+Description=Install, remove and upgrade packages
+Policy=auth_admin_keep
+Persistence=session
