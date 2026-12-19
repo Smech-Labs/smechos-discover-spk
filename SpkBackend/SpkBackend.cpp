@@ -71,7 +71,10 @@ SpkBackend::SpkBackend(QObject *parent)
     , m_reviews(new SpkReviewsBackend(this))
 {
 #ifndef QT_DEBUG
-    const_cast<QLoggingCategory &>(LOG_SPK()).setEnabled(QtDebugMsg, false);
+    // debug messages are off in release builds unless SPK_DISCOVER_DEBUG is set
+    if (!qEnvironmentVariableIsSet("SPK_DISCOVER_DEBUG")) {
+        const_cast<QLoggingCategory &>(LOG_SPK()).setEnabled(QtDebugMsg, false);
+    }
 #endif
     QObject::connect(m_updater, &SpkUpdater::updatesCountChanged, this, &SpkBackend::updatesCountChanged);
     QObject::connect(m_updater, &SpkUpdater::checkForUpdatesFinished, this, &SpkBackend::finishCheckForUpdates);
@@ -142,6 +145,7 @@ void SpkBackend::reload()
 void SpkBackend::onLoaded()
 {
     const SpkLoadResult r = m_watcher.result();
+    qCDebug(LOG_SPK) << "loaded:" << r.installed.size() << "installed," << r.available.size() << "available, error:" << r.error;
     m_loadError = r.error;
 
     QSet<QString> names;

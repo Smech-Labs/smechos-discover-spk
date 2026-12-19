@@ -4,7 +4,7 @@ A [Plasma Discover](https://invent.kde.org/plasma/discover) backend for **spk**,
 
 Discover finds applications through AppStream and installs them through a backend. SmechOS has no DNF and no
 PackageKit, so Discover talks to spk instead: this backend runs `spk --json` for everything it reads and a small
-privileged helper (KAuth, so polkit asks for the administrator password) for everything that changes the system.
+privileged helper (KAuth: polkit asks for the administrator password, and remembers it for the session) for everything that changes the system.
 
 Status: **work in progress** (target: spk 2.7.1). The acceptance test is: on a SmechOS Rolling system, Discover
 recognizes spk, chooses it as a backend and installs Firefox.
@@ -21,6 +21,14 @@ recognizes spk, chooses it as a backend and installs Firefox.
 
 AppStream data (the catalog Discover needs to show Firefox as an application) comes from the repository, not from
 this backend.
+
+## Tests
+
+- `SpkBackend/autotests/SpkBackendTest.cpp` loads the plugin as Discover does and checks that Firefox is found by its
+  AppStream URL and by search, with the AppStream name and the spk package data. Run it in a Discover build with
+  `-DBUILD_TESTING=ON`, `SPK_BACKEND_PLUGIN` (the plugin) and `SPK_BINARY` (a spk wrapper from `tests/make-test-env.sh`).
+- `tests/spk-firefox.qml` is the full GUI test (open Firefox, press Install) for a VM with polkit and a system bus.
+  The headless setups tried so far do not run Discover's QML test runner at all, even for its own dummy backend.
 
 ## Building
 

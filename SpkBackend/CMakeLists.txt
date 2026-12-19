@@ -53,4 +53,10 @@ kauth_install_actions(org.kde.discover.spkbackend org.kde.discover.spkbackend.ac
 kauth_install_helper_files(spk_kauth_helper org.kde.discover.spkbackend root)
 
 install(TARGETS spk-backend DESTINATION ${KDE_INSTALL_PLUGINDIR}/discover)
+# Discover reads the application categories from <backend name>-categories.xml (copy of the PackageKit one)
+install(FILES spk-backend-categories.xml DESTINATION ${KDE_INSTALL_DATADIR}/libdiscover/categories)
 install(TARGETS spk_kauth_helper DESTINATION ${KAUTH_HELPER_INSTALL_DIR})
+
+if (BUILD_TESTING)
+    add_subdirectory(autotests)
+endif()
