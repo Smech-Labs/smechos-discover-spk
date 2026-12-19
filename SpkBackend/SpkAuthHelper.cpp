@@ -82,7 +82,7 @@ ActionReply SpkAuthHelper::pkgmgmt(const QVariantMap &args)
         if (HelperSupport::isStopped()) {
             spk.terminate();
             spk.waitForFinished(5000);
-            return failure(QStringLiteral("cancelled"));
+            return failure(QStringLiteral("canceled"));
         }
     }
     if (!pending.isEmpty()) {
