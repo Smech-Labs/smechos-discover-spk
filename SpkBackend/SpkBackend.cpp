@@ -215,6 +215,26 @@ int SpkBackend::updatesCount() const
 
 ResultsStream *SpkBackend::search(const AbstractResourcesBackend::Filters &filter)
 {
+    // The package list takes seconds to load. Answering now would say that nothing exists, which is what a
+    // link opened at start-up (appstream://...) would then show, so answer once it is there.
+    if (m_fetching && m_resources.isEmpty()) {
+        auto stream = new ResultsStream(QStringLiteral("SpkStream"));
+        QObject::connect(
+            this,
+            &SpkBackend::contentsChanged,
+            stream,
+            [this, stream, filter]() {
+                Q_EMIT stream->resourcesFound(results(filter));
+                stream->finish();
+            },
+            Qt::SingleShotConnection);
+        return stream;
+    }
+    return new ResultsStream(QStringLiteral("SpkStream"), results(filter));
+}
+
+QVector<StreamResult> SpkBackend::results(const AbstractResourcesBackend::Filters &filter) const
+{
     if (!filter.resourceUrl.isEmpty()) {
         return findByUrl(filter.resourceUrl);
     }
@@ -230,10 +250,10 @@ ResultsStream *SpkBackend::search(const AbstractResourcesBackend::Filters &filte
         ret += res;
     }
     filter.filterJustInCase(ret);
-    return new ResultsStream(QStringLiteral("SpkStream"), ret);
+    return ret;
 }
 
-ResultsStream *SpkBackend::findByUrl(const QUrl &url)
+QVector<StreamResult> SpkBackend::findByUrl(const QUrl &url) const
 {
     SpkResource *result = nullptr;
     if (url.scheme() == QLatin1String("spk")) {
@@ -241,16 +261,18 @@ ResultsStream *SpkBackend::findByUrl(const QUrl &url)
     } else if (url.scheme() == QLatin1String("appstream")) {
         const QString id = url.host();
         for (SpkResource *res : std::as_const(m_resources)) {
-            if (res->appstreamId() == id) {
+            // the host part of a URL is lower-cased, application ids need not be
+            if (res->appstreamId().compare(id, Qt::CaseInsensitive) == 0) {
                 result = res;
                 break;
             }
         }
     }
-    if (!result) {
-        return new ResultsStream(QStringLiteral("SpkStream"), {});
+    QVector<StreamResult> ret;
+    if (result) {
+        ret += result;
     }
-    return new ResultsStream(QStringLiteral("SpkStream"), {result});
+    return ret;
 }
 
 AbstractBackendUpdater *SpkBackend::backendUpdater() const

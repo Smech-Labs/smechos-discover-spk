@@ -66,7 +66,8 @@ private Q_SLOTS:
 
 private:
     static SpkLoadResult load();
-    ResultsStream *findByUrl(const QUrl &url);
+    QVector<StreamResult> results(const AbstractResourcesBackend::Filters &filter) const;
+    QVector<StreamResult> findByUrl(const QUrl &url) const;
 
     QHash<QString, SpkResource *> m_resources;
     SpkUpdater *m_updater;
