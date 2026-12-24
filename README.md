@@ -6,8 +6,8 @@ Discover finds applications through AppStream and installs them through a backen
 PackageKit, so Discover talks to spk instead: this backend runs `spk --json` for everything it reads and a small
 privileged helper (KAuth: polkit asks for the administrator password, and remembers it for the session) for everything that changes the system.
 
-Status: **work in progress** (target: spk 2.7.1). The acceptance test is: on a SmechOS Rolling system, Discover
-recognizes spk, chooses it as a backend and installs Firefox.
+Version 0.1.0. It needs spk 2.7.1 or newer, and is built inside Discover 6.8.4. Release test, on a Fedora Rawhide
+test system without SmechOS packages: Discover picks spk as its backend, installs Firefox, and Firefox launches.
 
 ## How it works
 
