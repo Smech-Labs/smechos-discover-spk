@@ -21,11 +21,14 @@
 
 #include <AppStreamQt/pool.h>
 
+#include <QDir>
 #include <QFile>
 #include <QFuture>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QtConcurrentRun>
 
@@ -188,8 +191,8 @@ void SpkBackend::onLoaded()
 
     if (!m_loadError.isEmpty()) {
         qCWarning(LOG_SPK) << "spk:" << m_loadError;
-        // most likely no cached metadata yet: refresh it (asks for the administrator password once)
-        QTimer::singleShot(1000, this, &SpkBackend::checkForUpdates);
+        // most likely no cached metadata yet: fetch a copy for this user, which needs no password
+        fetchUserCache();
     } else {
         m_updater->readUpgrades();
     }
@@ -305,6 +308,41 @@ int SpkBackend::fetchingUpdatesProgress() const
     return m_fetching ? m_fetchProgress : 100;
 }
 
+void SpkBackend::fetchUserCache()
+{
+    if (m_userCacheTried || qEnvironmentVariableIsSet("SPK_CACHE_DIR")) {
+        return;
+    }
+    m_userCacheTried = true;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/discover-spk");
+    auto *process = new QProcess(this);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("SPK_CACHE_DIR"), dir);
+    process->setProcessEnvironment(env);
+    m_fetching = true;
+    Q_EMIT fetchingUpdatesProgressChanged();
+    QObject::connect(process, &QProcess::finished, this, [this, process, dir](int code, QProcess::ExitStatus status) {
+        process->deleteLater();
+        m_fetching = false;
+        Q_EMIT fetchingUpdatesProgressChanged();
+        if (status != QProcess::NormalExit || code != 0) {
+            qCWarning(LOG_SPK) << "spk update:" << process->readAllStandardError();
+            return;
+        }
+        qputenv("SPK_CACHE_DIR", QFile::encodeName(dir));
+        m_userCache = true;
+        reload();
+    });
+    QObject::connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            process->deleteLater();
+            m_fetching = false;
+            Q_EMIT fetchingUpdatesProgressChanged();
+        }
+    });
+    process->start(Spk::program(), {QStringLiteral("update")});
+}
+
 void SpkBackend::checkForUpdates()
 {
     if (m_fetching) {
@@ -320,6 +358,15 @@ void SpkBackend::finishCheckForUpdates()
 {
     m_fetching = false;
     Q_EMIT fetchingUpdatesProgressChanged();
+    // once the system's own lists exist (they were just refreshed with authorization), read those again
+    const QDir system(QStringLiteral("/var/cache/spk"));
+    const QStringList repos = system.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &repo : repos) {
+        if (m_userCache && QFile::exists(system.filePath(repo + QStringLiteral("/meta/repomd.xml")))) {
+            qunsetenv("SPK_CACHE_DIR");
+            m_userCache = false;
+        }
+    }
     reload();
 }
 

@@ -65,6 +65,7 @@ private Q_SLOTS:
     void onLoaded();
 
 private:
+    void fetchUserCache();
     static SpkLoadResult load();
     QVector<StreamResult> results(const AbstractResourcesBackend::Filters &filter) const;
     QVector<StreamResult> findByUrl(const QUrl &url) const;
@@ -76,6 +77,9 @@ private:
     bool m_fetching = false;
     int m_fetchProgress = 0;
     QString m_loadError;
+    /** Whether this backend reads its own copy of the package lists, fetched without root. */
+    bool m_userCache = false;
+    bool m_userCacheTried = false;
 };
 
 #endif
